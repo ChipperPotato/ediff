@@ -3,7 +3,7 @@ module Main (main) where
 import System.Environment (getArgs)
 import qualified Data.ByteString.Lazy as BL
 import Codec.Archive.Zip
-import Data.List (isSuffixOf)
+import Data.List (isSuffixOf, sort)
 import Crypto.Hash
 
 -- This function parses the filepaths --
@@ -34,7 +34,7 @@ fileEntries archive = filter isFile (zEntries archive)
 
 -- Type synonym representing SHA256 hash of files
 type FileHash = Digest SHA256
-type Manifest = (FilePath, FileHash)
+type Manifest = [(FilePath, FileHash)]
 
 -- Returns the hash of each entry
 hashEntry :: Entry -> Digest SHA256
@@ -45,10 +45,11 @@ hashFile :: Entry -> (FilePath, FileHash)
 hashFile entry = (eRelativePath entry, hashEntry entry)
 
 -- Hashes an entire archive
-hashArchive :: Archive -> [Manifest]
-hashArchive archive = map hashFile (fileEntries archive)
+hashArchive :: Archive -> Manifest
+hashArchive archive = sort $ map hashFile (fileEntries archive)
 
-
+compareEpub :: Archive -> Archive -> Bool
+compareEpub book1 book2 = hashArchive book1 == hashArchive book2
 
 main :: IO ()
 main = do
@@ -61,15 +62,10 @@ main = do
       putStrLn "Files in each epub: "
       mapM_ putStrLn (listEntries book1)
       mapM_ putStrLn (listEntries book2)
+      if compareEpub book1 book2
+        then putStrLn "Identical contents"
+        else putStrLn "Different contents"
+
     -- Incorrect usage --
     _              -> putStrLn "Usage: ediff BOOK1 BOOK2"
 
-
-
-
-
-
-
-
--- hashArchive :: Archive -> Manifest
--- compareEpub :: FilePath -> FilePath -> IO Bool
