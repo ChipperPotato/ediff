@@ -27,11 +27,26 @@ isFile entry = not ("/" `isSuffixOf` eRelativePath entry)
 fileEntries :: Archive -> [Entry]
 fileEntries archive = filter isFile (zEntries archive)
 
-listFiles :: Archive -> [FilePath]
-listFiles archive = map eRelativePath (fileEntries archive)
+-- listFiles :: Archive -> [FilePath]
+-- listFiles archive = map eRelativePath (fileEntries archive)
+
+
 
 -- Type synonym representing SHA256 hash of files
 type FileHash = Digest SHA256
+type Manifest = (FilePath, FileHash)
+
+-- Returns the hash of each entry
+hashEntry :: Entry -> Digest SHA256
+hashEntry entry = hashlazy (fromEntry entry)
+
+-- Gives you the filepath and hash pair
+hashFile :: Entry -> (FilePath, FileHash)
+hashFile entry = (eRelativePath entry, hashEntry entry)
+
+-- Hashes an entire archive
+hashArchive :: Archive -> [Manifest]
+hashArchive archive = map hashFile (fileEntries archive)
 
 
 
@@ -56,7 +71,5 @@ main = do
 
 
 
--- hashEntry   :: Entry -> (FilePath, FileHash)
 -- hashArchive :: Archive -> Manifest
 -- compareEpub :: FilePath -> FilePath -> IO Bool
--- isFile      :: Entry -> Bool
